@@ -1,0 +1,120 @@
+@host = http://localhost:5062
+
+### =================== COMPANIES ===================
+
+### 1. Įmonių sąrašas
+GET {{host}}/api/companies
+
+### 2. Viena įmonė
+GET {{host}}/api/companies/1
+
+### 3. Sukurti įmonę
+POST {{host}}/api/companies
+Content-Type: application/json
+
+{
+  "name": "AgroInvest UAB",
+  "description": "Ūkių technologijos",
+  "industry": "Žemės ūkis",
+  "foundedYear": 2023
+}
+
+### 4. Atnaujinti įmonę
+PUT {{host}}/api/companies/1
+Content-Type: application/json
+
+{
+  "name": "GreenTech Baltic UAB",
+  "description": "Saulės ir vėjo elektrinės",
+  "industry": "Energetika",
+  "foundedYear": 2020
+}
+
+### 5. Ištrinti įmonę
+DELETE {{host}}/api/companies/2
+
+### =================== FUNDING ROUNDS ===================
+
+### 6. Įmonės etapų sąrašas
+GET {{host}}/api/companies/1/rounds
+
+### 7. Vienas etapas
+GET {{host}}/api/companies/1/rounds/1
+
+### 8. Sukurti etapą
+POST {{host}}/api/companies/1/rounds
+Content-Type: application/json
+
+{
+  "name": "Series B",
+  "targetAmount": 1000000,
+  "deadline": "2027-12-31T00:00:00Z"
+}
+
+### 9. Atnaujinti etapą
+PUT {{host}}/api/companies/1/rounds/1
+Content-Type: application/json
+
+{
+  "name": "Seed (pratęstas)",
+  "targetAmount": 60000,
+  "deadline": "2027-02-28T00:00:00Z"
+}
+
+### 10. Ištrinti etapą
+DELETE {{host}}/api/companies/1/rounds/2
+
+### =================== INVESTMENTS ===================
+
+### 11. Etapo investicijų sąrašas
+GET {{host}}/api/companies/1/rounds/1/investments
+
+### 12. Viena investicija
+GET {{host}}/api/companies/1/rounds/1/investments/1
+
+### 13. Sukurti investiciją
+POST {{host}}/api/companies/1/rounds/1/investments
+Content-Type: application/json
+
+{
+  "investorName": "Rūta Rūtaitė",
+  "amount": 2500,
+  "comment": "Tikiu projektu"
+}
+
+### 14. Atnaujinti investiciją
+PUT {{host}}/api/companies/1/rounds/1/investments/1
+Content-Type: application/json
+
+{
+  "investorName": "Jonas Jonaitis",
+  "amount": 6000,
+  "comment": "Padidinta suma"
+}
+
+### 15. Ištrinti investiciją
+DELETE {{host}}/api/companies/1/rounds/1/investments/2
+
+### =================== KLAIDŲ PAVYZDŽIAI ===================
+
+### 404 – neegzistuojanti įmonė
+GET {{host}}/api/companies/999
+
+### 404 – etapas 3 priklauso įmonei 2, ne 1
+GET {{host}}/api/companies/1/rounds/3
+
+### 422 – validacijos klaida (per trumpas pavadinimas, blogi metai)
+POST {{host}}/api/companies
+Content-Type: application/json
+
+{
+  "name": "A",
+  "industry": "",
+  "foundedYear": 1500
+}
+
+### 400 – sugadintas JSON (trūksta kabutės ir })
+POST {{host}}/api/companies
+Content-Type: application/json
+
+{ "name": "Trūksta kabutės,
