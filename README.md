@@ -4,6 +4,8 @@ Laboratorinių darbų projektas. Tai paprasta investavimo platforma: įmonės re
 
 Backend – ASP.NET Core (.NET 10) su EF Core ir SQLite. Prisijungimas veikia per JWT. Frontend parašytas su paprastu HTML, CSS ir JavaScript, be jokio framework'o.
 
+**Veikianti versija:** https://investavimas-karolis.azurewebsites.net (Azure App Service, nemokamas planas, todėl pirmas atidarymas po pertraukos gali užtrukti).
+
 ## Kaip paleisti
 
 Reikės [.NET 10 SDK](https://dotnet.microsoft.com/download).
@@ -142,6 +144,22 @@ Kolekcijoje yra 35 užklausos:
 Žetonai ir sukurtų objektų Id perduodami per kintamuosius, todėl kolekciją galima leisti kelis kartus iš eilės.
 
 Tą patį galima paleisti ir iš terminalo: `npx newman run postman/Investavimas.postman_collection.json`.
+
+## Diegimas į Azure
+
+Svetainė ir API veikia Azure App Service (Linux, F1 planas, regionas Austria East). Duomenų bazė laikoma `/home/investavimas.db`, nes aplankas `/home` išlieka ir po perkrovimų.
+
+Slapti nustatymai įrašyti ne į kodą, o į App Service nustatymus: `Jwt__Key`, `SeedAdmin__UserName`, `SeedAdmin__Password` ir `ConnectionStrings__Default`.
+
+Kaip įkelti naują versiją:
+
+```powershell
+dotnet publish -c Release -o publish
+tar -a -c -f app.zip -C publish .
+az webapp deploy --name investavimas-karolis --resource-group investavimas-rg --src-path app.zip --type zip
+```
+
+Archyvą reikia kurti su `tar`, o ne su `Compress-Archive`. Windows PowerShell kelius zip faile rašo su `\`, o Linux serveris jų neperskaito.
 
 ## Failai
 
