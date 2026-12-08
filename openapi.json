@@ -10,6 +10,173 @@
     }
   ],
   "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Užregistruoja naują vartotoją su role Investor.",
+        "requestBody": {
+          "description": "Vartotojo vardas ir slaptažodis.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Vartotojas sukurtas. Grąžinamas prisijungimo žetonas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neteisingas JSON formatas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Toks vartotojo vardas jau užimtas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenys nepraėjo validacijos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Prisijungia ir grąžina JWT žetoną.",
+        "requestBody": {
+          "description": "Vartotojo vardas ir slaptažodis.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Prisijungta. Grąžinamas žetonas, kurį reikia siųsti antraštėje Authorization: Bearer {žetonas}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neteisingas JSON formatas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neteisingas vartotojo vardas arba slaptažodis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Duomenys nepraėjo validacijos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Grąžina prisijungusio vartotojo informaciją.",
+        "responses": {
+          "200": {
+            "description": "Vartotojo duomenys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/companies": {
       "get": {
         "tags": [
@@ -54,6 +221,26 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Įmonė sukurta. Location antraštėje – naujos įmonės adresas.",
             "content": {
@@ -84,7 +271,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/companies/{companyId}": {
@@ -164,6 +356,26 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Įmonė atnaujinta.",
             "content": {
@@ -204,7 +416,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -225,6 +442,26 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "204": {
             "description": "Įmonė ištrinta.",
             "content": {
@@ -241,7 +478,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/companies/{companyId}/rounds": {
@@ -324,6 +566,26 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "201": {
             "description": "Etapas sukurtas.",
             "content": {
@@ -364,7 +626,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/companies/{companyId}/rounds/{roundId}": {
@@ -466,6 +733,26 @@
           "required": true
         },
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Etapas atnaujintas.",
             "content": {
@@ -506,7 +793,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -538,6 +830,26 @@
           }
         ],
         "responses": {
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Veiksmas leidžiamas tik administratoriui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "204": {
             "description": "Etapas ištrintas.",
             "content": {
@@ -554,7 +866,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/companies/{companyId}/rounds/{roundId}/investments": {
@@ -617,7 +934,7 @@
         "tags": [
           "Investments"
         ],
-        "summary": "Sukuria naują investiciją į finansavimo etapą.",
+        "summary": "Sukuria naują investiciją į finansavimo etapą. Investicija priskiriama prisijungusiam vartotojui.",
         "parameters": [
           {
             "name": "companyId",
@@ -679,6 +996,26 @@
               }
             }
           },
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Vartotojo rolė neleidžia investuoti.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Įmonė arba etapas nerasti.",
             "content": {
@@ -699,7 +1036,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}": {
@@ -770,7 +1112,7 @@
         "tags": [
           "Investments"
         ],
-        "summary": "Atnaujina investiciją.",
+        "summary": "Atnaujina investiciją. Investuotojas gali keisti tik savo investicijas, administratorius – visas.",
         "parameters": [
           {
             "name": "companyId",
@@ -843,6 +1185,26 @@
               }
             }
           },
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Investicija priklauso kitam vartotojui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Įmonė, etapas arba investicija nerasti.",
             "content": {
@@ -863,13 +1225,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       },
       "delete": {
         "tags": [
           "Investments"
         ],
-        "summary": "Ištrina investiciją.",
+        "summary": "Ištrina investiciją. Investuotojas gali trinti tik savo investicijas, administratorius – visas.",
         "parameters": [
           {
             "name": "companyId",
@@ -912,6 +1279,26 @@
               "application/json": { }
             }
           },
+          "401": {
+            "description": "Žetonas nepateiktas arba negalioja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Investicija priklauso kitam vartotojui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Įmonė, etapas arba investicija nerasti.",
             "content": {
@@ -922,12 +1309,41 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     }
   },
   "components": {
     "schemas": {
+      "AuthResponseDto": {
+        "required": [
+          "accessToken",
+          "tokenType",
+          "expiresAt",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserDto"
+          }
+        }
+      },
       "CompanyDto": {
         "required": [
           "id",
@@ -1111,7 +1527,8 @@
           "investorName",
           "amount",
           "comment",
-          "investedAt"
+          "investedAt",
+          "userId"
         ],
         "type": "object",
         "properties": {
@@ -1151,6 +1568,30 @@
           "investedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "userId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "LoginDto": {
+        "required": [
+          "userName",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "userName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
           }
         }
       },
@@ -1189,6 +1630,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "RegisterDto": {
+        "required": [
+          "userName",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "userName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
           }
         }
       },
@@ -1275,6 +1731,35 @@
           }
         }
       },
+      "UserDto": {
+        "required": [
+          "id",
+          "userName",
+          "role",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -1322,9 +1807,20 @@
           }
         }
       }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "JWT žetonas, gautas iš POST /api/auth/login.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
     }
   },
   "tags": [
+    {
+      "name": "Auth"
+    },
     {
       "name": "Companies"
     },

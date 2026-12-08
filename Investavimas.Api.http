@@ -1,15 +1,58 @@
 @host = http://localhost:5062
 
+### =================== AUTENTIFIKACIJA ===================
+
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "admin",
+  "password": "Admin123!"
+}
+
+###
+
+# @name registerInvestor
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "userName": "jonas",
+  "password": "Slaptas123"
+}
+
+###
+
+# @name loginInvestor
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "jonas",
+  "password": "Slaptas123"
+}
+
+###
+
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+@investorToken = {{loginInvestor.response.body.$.accessToken}}
+
+### Prisijungusio vartotojo info
+GET {{host}}/api/auth/me
+Authorization: Bearer {{investorToken}}
+
 ### =================== COMPANIES ===================
 
-### 1. Įmonių sąrašas
+### 1. Įmonių sąrašas (be žetono)
 GET {{host}}/api/companies
 
 ### 2. Viena įmonė
 GET {{host}}/api/companies/1
 
-### 3. Sukurti įmonę
+### 3. Sukurti įmonę (admin)
 POST {{host}}/api/companies
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -19,8 +62,9 @@ Content-Type: application/json
   "foundedYear": 2023
 }
 
-### 4. Atnaujinti įmonę
+### 4. Atnaujinti įmonę (admin)
 PUT {{host}}/api/companies/1
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -30,8 +74,9 @@ Content-Type: application/json
   "foundedYear": 2020
 }
 
-### 5. Ištrinti įmonę
+### 5. Ištrinti įmonę (admin)
 DELETE {{host}}/api/companies/2
+Authorization: Bearer {{adminToken}}
 
 ### =================== FUNDING ROUNDS ===================
 
@@ -41,8 +86,9 @@ GET {{host}}/api/companies/1/rounds
 ### 7. Vienas etapas
 GET {{host}}/api/companies/1/rounds/1
 
-### 8. Sukurti etapą
+### 8. Sukurti etapą (admin)
 POST {{host}}/api/companies/1/rounds
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -51,8 +97,9 @@ Content-Type: application/json
   "deadline": "2027-12-31T00:00:00Z"
 }
 
-### 9. Atnaujinti etapą
+### 9. Atnaujinti etapą (admin)
 PUT {{host}}/api/companies/1/rounds/1
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -61,8 +108,9 @@ Content-Type: application/json
   "deadline": "2027-02-28T00:00:00Z"
 }
 
-### 10. Ištrinti etapą
+### 10. Ištrinti etapą (admin)
 DELETE {{host}}/api/companies/1/rounds/2
+Authorization: Bearer {{adminToken}}
 
 ### =================== INVESTMENTS ===================
 
@@ -72,18 +120,25 @@ GET {{host}}/api/companies/1/rounds/1/investments
 ### 12. Viena investicija
 GET {{host}}/api/companies/1/rounds/1/investments/1
 
-### 13. Sukurti investiciją
+### 13. Sukurti investiciją (investor)
+# @name createInvestment
 POST {{host}}/api/companies/1/rounds/1/investments
+Authorization: Bearer {{investorToken}}
 Content-Type: application/json
 
 {
-  "investorName": "Rūta Rūtaitė",
+  "investorName": "Jonas Jonaitis",
   "amount": 2500,
   "comment": "Tikiu projektu"
 }
 
-### 14. Atnaujinti investiciją
-PUT {{host}}/api/companies/1/rounds/1/investments/1
+###
+
+@investmentId = {{createInvestment.response.body.$.id}}
+
+### 14. Atnaujinti savo investiciją (investor)
+PUT {{host}}/api/companies/1/rounds/1/investments/{{investmentId}}
+Authorization: Bearer {{investorToken}}
 Content-Type: application/json
 
 {
@@ -92,10 +147,36 @@ Content-Type: application/json
   "comment": "Padidinta suma"
 }
 
-### 15. Ištrinti investiciją
-DELETE {{host}}/api/companies/1/rounds/1/investments/2
+### 15. Ištrinti savo investiciją (investor)
+DELETE {{host}}/api/companies/1/rounds/1/investments/{{investmentId}}
+Authorization: Bearer {{investorToken}}
 
 ### =================== KLAIDŲ PAVYZDŽIAI ===================
+
+### 401 – be žetono
+POST {{host}}/api/companies
+Content-Type: application/json
+
+{
+  "name": "Testas UAB",
+  "industry": "IT",
+  "foundedYear": 2020
+}
+
+### 403 – investuotojas negali kurti įmonių
+POST {{host}}/api/companies
+Authorization: Bearer {{investorToken}}
+Content-Type: application/json
+
+{
+  "name": "Testas UAB",
+  "industry": "IT",
+  "foundedYear": 2020
+}
+
+### 403 – investuotojas negali trinti svetimos investicijos
+DELETE {{host}}/api/companies/1/rounds/1/investments/1
+Authorization: Bearer {{investorToken}}
 
 ### 404 – neegzistuojanti įmonė
 GET {{host}}/api/companies/999
@@ -105,6 +186,7 @@ GET {{host}}/api/companies/1/rounds/3
 
 ### 422 – validacijos klaida (per trumpas pavadinimas, blogi metai)
 POST {{host}}/api/companies
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -115,6 +197,7 @@ Content-Type: application/json
 
 ### 400 – sugadintas JSON (trūksta kabutės ir })
 POST {{host}}/api/companies
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 { "name": "Trūksta kabutės,

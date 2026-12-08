@@ -1,119 +1,164 @@
-# Investavimas API
+# Investavimas
 
-REST API investavimo platformai: įmonės renka finansavimą etapais, o investuotojai į tuos etapus investuoja.
+Laboratorinių darbų projektas. Tai paprasta investavimo platforma: įmonės renka pinigus etapais (Seed, Series A ir pan.), o vartotojai į tuos etapus investuoja.
 
-**Technologijos:** .NET 10, ASP.NET Core Web API, Entity Framework Core, SQLite, OpenAPI, Scalar.
+Backend – ASP.NET Core (.NET 10) su EF Core ir SQLite. Prisijungimas veikia per JWT. Frontend parašytas su paprastu HTML, CSS ir JavaScript, be jokio framework'o.
 
-## Srities objektai
+## Kaip paleisti
 
-```
-Company (įmonė)
-  └── FundingRound (finansavimo etapas, pvz. "Seed", "Series A")
-        └── Investment (investicija)
-```
-
-Ryšiai yra 1:N. Ištrynus įmonę, kartu ištrinami jos etapai ir investicijos (cascade delete).
-
-| Objektas | Laukai |
-|---|---|
-| Company | `id`, `name`, `description`, `industry`, `foundedYear`, `createdAt` |
-| FundingRound | `id`, `companyId`, `name`, `targetAmount`, `deadline`, `createdAt` |
-| Investment | `id`, `fundingRoundId`, `investorName`, `amount`, `comment`, `investedAt` |
-
-## Paleidimas
-
-Reikia tik [.NET 10 SDK](https://dotnet.microsoft.com/download).
+Reikės [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
-git clone <repozitorijos-url>
-cd Investavimas.Api
+git clone https://github.com/Karolis2004/InvestavimasAPP.git
+cd InvestavimasAPP
 dotnet run
 ```
 
-- API: `http://localhost:5062`
-- Interaktyvi dokumentacija (Scalar): `http://localhost:5062/scalar`
-- OpenAPI specifikacija: `http://localhost:5062/openapi/v1.json` (kopija – [openapi.json](openapi.json))
+Tada naršyklėje atsidaryk http://localhost:5062/.
 
-Pirmą kartą paleidus automatiškai sukuriama SQLite duomenų bazė `investavimas.db` su pradiniais duomenimis (3 įmonės, 4 etapai, 6 investicijos). Kad DB būtų sukurta iš naujo, ištrinkite `investavimas.db` ir paleiskite programą dar kartą.
+Kiti adresai:
+- http://localhost:5062/scalar – API dokumentacija, kurioje metodus galima išbandyti;
+- http://localhost:5062/openapi/v1.json – OpenAPI specifikacija (jos kopija yra faile [openapi.json](openapi.json)).
 
-## API metodai (15)
+Pirmą kartą paleidus susikuria duomenų bazė `investavimas.db` su keliomis pavyzdinėmis įmonėmis ir admin paskyra `admin` / `Admin123!`. Jei nori pradėti iš naujo, ištrink `investavimas.db` ir paleisk programą dar kartą.
 
-| # | Metodas | URL | Aprašymas | Atsakymai |
-|---|---|---|---|---|
-| 1 | GET | `/api/companies` | Įmonių sąrašas | 200 |
-| 2 | GET | `/api/companies/{companyId}` | Viena įmonė | 200, 404 |
-| 3 | POST | `/api/companies` | Sukurti įmonę | 201, 400, 422 |
-| 4 | PUT | `/api/companies/{companyId}` | Atnaujinti įmonę | 200, 400, 404, 422 |
-| 5 | DELETE | `/api/companies/{companyId}` | Ištrinti įmonę | 204, 404 |
-| 6 | GET | `/api/companies/{companyId}/rounds` | Įmonės etapų sąrašas | 200, 404 |
-| 7 | GET | `/api/companies/{companyId}/rounds/{roundId}` | Vienas etapas | 200, 404 |
-| 8 | POST | `/api/companies/{companyId}/rounds` | Sukurti etapą | 201, 400, 404, 422 |
-| 9 | PUT | `/api/companies/{companyId}/rounds/{roundId}` | Atnaujinti etapą | 200, 400, 404, 422 |
-| 10 | DELETE | `/api/companies/{companyId}/rounds/{roundId}` | Ištrinti etapą | 204, 404 |
-| 11 | GET | `/api/companies/{companyId}/rounds/{roundId}/investments` | Etapo investicijų sąrašas | 200, 404 |
-| 12 | GET | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | Viena investicija | 200, 404 |
-| 13 | POST | `/api/companies/{companyId}/rounds/{roundId}/investments` | Sukurti investiciją | 201, 400, 404, 422 |
-| 14 | PUT | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | Atnaujinti investiciją | 200, 400, 404, 422 |
-| 15 | DELETE | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | Ištrinti investiciją | 204, 404 |
+## Duomenys
 
-### Atsakymų kodai
+```
+Company (įmonė)
+  └── FundingRound (finansavimo etapas)
+        └── Investment (investicija) → User (kas investavo)
+```
 
-| Kodas | Kada |
+Ištrynus įmonę, kartu dingsta ir jos etapai bei investicijos.
+
+| Objektas | Laukai |
 |---|---|
-| 200 OK | Sėkmingas GET arba PUT, grąžinamas objektas |
-| 201 Created | Objektas sukurtas. `Location` antraštėje – naujo objekto URL |
-| 204 No Content | Objektas ištrintas, atsakymo turinio nėra |
-| 400 Bad Request | Užklausos neįmanoma perskaityti: sugadintas JSON, tuščias body, netinkamas tipas (tekstas vietoj skaičiaus) |
-| 404 Not Found | Objektas nerastas arba nepriklauso nurodytam tėviniam objektui (pvz. `/companies/1/rounds/3`, kai etapas 3 priklauso įmonei 2) |
-| 422 Unprocessable Entity | JSON perskaitytas, bet duomenys netinka validacijos taisyklėms (per trumpas pavadinimas, neigiama suma ir pan.) |
+| Company | id, name, description, industry, foundedYear, createdAt |
+| FundingRound | id, companyId, name, targetAmount, deadline, createdAt |
+| Investment | id, fundingRoundId, investorName, amount, comment, investedAt, userId |
+| User | id, userName, role, createdAt (slaptažodis saugomas tik kaip hash) |
 
-Visi atsakymai yra JSON (`application/json`). Klaidos grąžinamos [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) formatu.
+## API
 
-### Pavyzdys
+Iš viso 15 metodų, po 5 kiekvienam objektui. Skaityti (GET) gali visi, o kitiems veiksmams reikia prisijungti.
+
+| # | Metodas | URL | Kas gali |
+|---|---|---|---|
+| 1 | GET | `/api/companies` | visi |
+| 2 | GET | `/api/companies/{companyId}` | visi |
+| 3 | POST | `/api/companies` | Admin |
+| 4 | PUT | `/api/companies/{companyId}` | Admin |
+| 5 | DELETE | `/api/companies/{companyId}` | Admin |
+| 6 | GET | `/api/companies/{companyId}/rounds` | visi |
+| 7 | GET | `/api/companies/{companyId}/rounds/{roundId}` | visi |
+| 8 | POST | `/api/companies/{companyId}/rounds` | Admin |
+| 9 | PUT | `/api/companies/{companyId}/rounds/{roundId}` | Admin |
+| 10 | DELETE | `/api/companies/{companyId}/rounds/{roundId}` | Admin |
+| 11 | GET | `/api/companies/{companyId}/rounds/{roundId}/investments` | visi |
+| 12 | GET | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | visi |
+| 13 | POST | `/api/companies/{companyId}/rounds/{roundId}/investments` | Investor, Admin |
+| 14 | PUT | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | savininkas, Admin |
+| 15 | DELETE | `/api/companies/{companyId}/rounds/{roundId}/investments/{investmentId}` | savininkas, Admin |
+
+Atsakymų kodai:
+- **200** – viskas gerai;
+- **201** – sukurta, `Location` antraštėje yra naujo objekto adresas;
+- **204** – ištrinta;
+- **400** – sugadintas JSON arba netinkamas tipas;
+- **401** – nėra žetono, jis pasibaigęs arba suklastotas;
+- **403** – rolė neleidžia arba investicija priklauso kitam vartotojui;
+- **404** – objektas nerastas arba priklauso kitam tėviniam objektui (pvz. `/companies/1/rounds/3`, kai etapas 3 yra įmonės 2);
+- **409** – registruojantis vardas jau užimtas;
+- **422** – JSON tvarkingas, bet duomenys netinka (per trumpas pavadinimas, neigiama suma ir pan.).
+
+Klaidos grąžinamos [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) formatu.
+
+## Prisijungimas (JWT)
+
+| Metodas | URL | Ką daro |
+|---|---|---|
+| POST | `/api/auth/register` | Sukuria vartotoją su Investor role ir grąžina žetoną |
+| POST | `/api/auth/login` | Prisijungia ir grąžina žetoną |
+| GET | `/api/auth/me` | Grąžina, kas dabar prisijungęs |
+
+Gautą žetoną reikia siųsti kiekvienoje užklausoje:
 
 ```http
-POST /api/companies
-Content-Type: application/json
-
-{ "name": "AgroInvest UAB", "description": "Ūkių technologijos", "industry": "Žemės ūkis", "foundedYear": 2023 }
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-```http
-HTTP/1.1 201 Created
-Location: http://localhost:5062/api/companies/4
+Žetonas galioja valandą, jame įrašyta vartotojo rolė (`Admin` arba `Investor`). Jis pasirašytas slaptu raktu, todėl pakeitus rolę ranka parašas nebesutaps ir serveris grąžins 401.
 
-{ "id": 4, "name": "AgroInvest UAB", "description": "Ūkių technologijos", "industry": "Žemės ūkis", "foundedYear": 2023, "createdAt": "2026-11-29T10:00:00Z" }
+Rolės:
+- **Admin** gali viską;
+- **Investor** gali investuoti ir keisti ar trinti tik savo investicijas;
+- **neprisijungęs vartotojas** gali tik žiūrėti.
+
+Registruojantis visada gaunama Investor rolė. Admin paskyra susikuria pati pagal `SeedAdmin` nustatymus.
+
+Raktas ir admin slaptažodis yra [appsettings.Development.json](appsettings.Development.json), bet jie skirti tik paleidimui savo kompiuteryje. Serveryje juos reikia nustatyti aplinkos kintamaisiais: `Jwt__Key`, `SeedAdmin__UserName`, `SeedAdmin__Password`.
+
+Scalar'e: per `POST /api/auth/login` prisijunk, nukopijuok `accessToken` ir įklijuok jį į **Authentication → Bearer** lauką.
+
+## Svetainė
+
+Visa svetainė yra aplanke [wwwroot/](wwwroot/), ją atiduoda tas pats serveris kaip ir API. Todėl CORS konfigūruoti nereikia, o į serverį keliamas vienas projektas.
+
+Langai:
+- `#/` – pradžia: įmonių sąrašas su paieška ir filtru;
+- `#/companies/{id}` – įmonė ir jos finansavimo etapai;
+- `#/companies/{id}/rounds/{id}` – etapas, investicijų lentelė, mygtukas „Investuoti“;
+- `#/portfolio` – mano investicijos;
+- `#/login`, `#/register` – prisijungimas ir registracija.
+
+Mygtukai rodomi pagal rolę: admin mato kūrimo, redagavimo ir trynimo mygtukus, investuotojas – tik „Investuoti“ ir savo investicijų redagavimą. Tikrąsias teises vis tiek tikrina API.
+
+Wireframe'ai, spalvos ir šriftai aprašyti [docs/wireframes.md](docs/wireframes.md).
+
+Ką padariau pagal 3 lab. reikalavimus:
+- išdėstymas prisitaiko prie ekrano, lūžio taškai 768 px ir 1024 px; telefone investicijų lentelė virsta kortelėmis;
+- paveikslėliams nustatyta `max-width: 100%`;
+- header, turinys ir footer turi skirtingus nuorodų, mygtukų ir antraščių stilius;
+- formose naudojami text, password, number, range, date, search, select, textarea, checkbox ir datalist laukai;
+- animacijos: kortelių atsiradimas, progreso juostos, hamburger → X, modalinis langas, pranešimai, klaidos „sudrebėjimas“;
+- telefone meniu slepiasi po hamburger mygtuku;
+- ikonos – vienas SVG failas [wwwroot/img/icons.svg](wwwroot/img/icons.svg);
+- šriftai iš Google Fonts: Space Grotesk ir Inter;
+- modaliniai langai: „Kaip tai veikia“, investicijos detalės, formos, trynimo patvirtinimas;
+- pasiekiamumas: kiekvienas laukas turi `label`, matomas fokusas, nuoroda „Pereiti prie turinio“, o jei sistemoje animacijos išjungtos, jos neveikia ir svetainėje.
+
+## Testavimas su Postman
+
+1. Paleisk API (`dotnet run`).
+2. Postman'e spausk **Import** ir pasirink [postman/Investavimas.postman_collection.json](postman/Investavimas.postman_collection.json).
+3. Ant kolekcijos spausk **Run collection** → **Run**.
+
+Kolekcijoje yra 35 užklausos:
+- prisijungimas ir registracija;
+- visi 15 CRUD metodų;
+- klaidų atvejai (401, 403, 404, 400, 422, 409), įskaitant bandymą keisti svetimą investiciją ir suklastotą žetoną.
+
+Žetonai ir sukurtų objektų Id perduodami per kintamuosius, todėl kolekciją galima leisti kelis kartus iš eilės.
+
+Tą patį galima paleisti ir iš terminalo: `npx newman run postman/Investavimas.postman_collection.json`.
+
+## Failai
+
 ```
-
-## Demonstracija (Postman)
-
-1. Paleiskite API: `dotnet run`.
-2. Postman'e: **Import** → [postman/Investavimas.postman_collection.json](postman/Investavimas.postman_collection.json).
-3. Ant kolekcijos **Investavimas API** → **Run collection** → **Run**.
-
-Kolekcija iš eilės sukuria, perskaito, atnaujina ir ištrina įmonę, etapą ir investiciją (visi 15 metodų), o tada patikrina klaidų atvejus: 404, 400 (sugadintas JSON, netinkamas tipas) ir 422 (validacija). Kiekviena užklausa turi testus, kurie tikrina statuso kodą, turinio tipą ir grąžintus duomenis. Kolekciją galima leisti pakartotinai – ji naudoja savo pačios sukurtus objektus.
-
-Tą patį galima paleisti ir komandinėje eilutėje su [Newman](https://www.npmjs.com/package/newman) (reikia Node.js):
-
-```powershell
-npx newman run postman/Investavimas.postman_collection.json
-```
-
-Rankiniam testavimui galima naudoti ir [Investavimas.Api.http](Investavimas.Api.http) (VS Code „REST Client“ plėtinys) arba Scalar UI.
-
-## Projekto struktūra
-
-```
-Controllers/   API metodai (po 5 kiekvienam objektui)
-Models/        Duomenų bazės esybės (lentelės)
-Dtos/          Užklausų ir atsakymų objektai su validacijos taisyklėmis
-Data/          AppDbContext – EF Core konfigūracija, ryšiai ir pradiniai duomenys
-postman/       Postman kolekcija su testais
+Auth/          JWT nustatymai ir žetonų kūrimas
+Controllers/   API metodai
+Models/        duomenų bazės lentelės ir rolės
+Dtos/          ką API priima ir grąžina, validacijos taisyklės
+Data/          AppDbContext ir pradiniai duomenys
+wwwroot/       svetainė (index.html, css/, js/, img/)
+docs/          wireframe'ai
+postman/       Postman testai
+Program.cs     programos nustatymai
 openapi.json   OpenAPI specifikacija
-Program.cs     Programos konfigūracija (DB, validacija 400/422, OpenAPI)
 ```
 
-OpenAPI specifikacija generuojama automatiškai iš kodo (`///` komentarai ir `[ProducesResponseType]` atributai). Pakeitus API, `openapi.json` failą galima atnaujinti, kai programa paleista:
+OpenAPI aprašymai generuojami iš atributų valdikliuose (`[EndpointSummary]`, `[ProducesResponseType]`, `[Description]`). Pakeitus API, `openapi.json` galima atnaujinti, kai programa veikia:
 
 ```powershell
 Invoke-WebRequest http://localhost:5062/openapi/v1.json -OutFile openapi.json

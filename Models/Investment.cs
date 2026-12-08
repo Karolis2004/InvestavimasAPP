@@ -10,4 +10,7 @@ public class Investment
 
     public int FundingRoundId { get; set; }
     public FundingRound FundingRound { get; set; } = null!;
+
+    public int? UserId { get; set; }
+    public User? User { get; set; }
 }

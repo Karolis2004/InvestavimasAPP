@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<FundingRound> FundingRounds => Set<FundingRound>();
     public DbSet<Investment> Investments => Set<Investment>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +23,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithOne(i => i.FundingRound)
             .HasForeignKey(i => i.FundingRoundId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<User>()
+            .HasMany(u => u.Investments)
+            .WithOne(i => i.User)
+            .HasForeignKey(i => i.UserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<User>().HasIndex(u => u.UserName).IsUnique();
+        modelBuilder.Entity<User>().Property(u => u.UserName).HasMaxLength(50);
+        modelBuilder.Entity<User>().Property(u => u.Role).HasMaxLength(20);
 
         modelBuilder.Entity<Company>().Property(c => c.Name).HasMaxLength(100);
         modelBuilder.Entity<FundingRound>().Property(r => r.Name).HasMaxLength(100);

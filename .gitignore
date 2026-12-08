@@ -484,3 +484,9 @@ $RECYCLE.BIN/
 # Projekto SQLite DB – sugeneruojama automatiškai paleidus programą
 investavimas.db*
 
+
+# Investavimas
+*.db
+*.db-shm
+*.db-wal
+app.zip

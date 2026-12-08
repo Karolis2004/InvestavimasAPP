@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using Investavimas.Api.Data;
 using Investavimas.Api.Dtos;
 using Investavimas.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,10 +14,9 @@ namespace Investavimas.Api.Controllers;
 [Tags("Companies")]
 public class CompanyController(AppDbContext db) : ControllerBase
 {
-    /// <summary>Grąžina visų įmonių sąrašą.</summary>
-    /// <response code="200">Įmonių sąrašas.</response>
+    [EndpointSummary("Grąžina visų įmonių sąrašą.")]
     [HttpGet]
-    [ProducesResponseType<IEnumerable<CompanyDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<IEnumerable<CompanyDto>>(StatusCodes.Status200OK, Description = "Įmonių sąrašas.")]
     public async Task<ActionResult<IEnumerable<CompanyDto>>> GetAll()
     {
         var companies = await db.Companies
@@ -26,14 +27,11 @@ public class CompanyController(AppDbContext db) : ControllerBase
         return Ok(companies);
     }
 
-    /// <summary>Grąžina vieną įmonę pagal Id.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <response code="200">Rasta įmonė.</response>
-    /// <response code="404">Įmonė nerasta.</response>
+    [EndpointSummary("Grąžina vieną įmonę pagal Id.")]
     [HttpGet("{companyId:int}")]
-    [ProducesResponseType<CompanyDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<CompanyDto>> Get(int companyId)
+    [ProducesResponseType<CompanyDto>(StatusCodes.Status200OK, Description = "Rasta įmonė.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė nerasta.")]
+    public async Task<ActionResult<CompanyDto>> Get([Description("Įmonės Id.")] int companyId)
     {
         var company = await db.Companies.FindAsync(companyId);
         if (company is null)
@@ -42,17 +40,16 @@ public class CompanyController(AppDbContext db) : ControllerBase
         return Ok(ToDto(company));
     }
 
-    /// <summary>Sukuria naują įmonę.</summary>
-    /// <param name="dto">Naujos įmonės duomenys.</param>
-    /// <response code="201">Įmonė sukurta. Location antraštėje – naujos įmonės adresas.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Sukuria naują įmonę.")]
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
     [Consumes("application/json")]
-    [ProducesResponseType<CompanyDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<CompanyDto>> Create(CreateCompanyDto dto)
+    [ProducesResponseType<CompanyDto>(StatusCodes.Status201Created, Description = "Įmonė sukurta. Location antraštėje – naujos įmonės adresas.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<CompanyDto>> Create([Description("Naujos įmonės duomenys.")] CreateCompanyDto dto)
     {
         var company = new Company
         {
@@ -69,20 +66,17 @@ public class CompanyController(AppDbContext db) : ControllerBase
         return CreatedAtAction(nameof(Get), new { companyId = company.Id }, ToDto(company));
     }
 
-    /// <summary>Atnaujina esamą įmonę.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="dto">Nauji įmonės duomenys.</param>
-    /// <response code="200">Įmonė atnaujinta.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="404">Įmonė nerasta.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Atnaujina esamą įmonę.")]
     [HttpPut("{companyId:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
     [Consumes("application/json")]
-    [ProducesResponseType<CompanyDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<CompanyDto>> Update(int companyId, UpdateCompanyDto dto)
+    [ProducesResponseType<CompanyDto>(StatusCodes.Status200OK, Description = "Įmonė atnaujinta.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė nerasta.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<CompanyDto>> Update([Description("Įmonės Id.")] int companyId, [Description("Nauji įmonės duomenys.")] UpdateCompanyDto dto)
     {
         var company = await db.Companies.FindAsync(companyId);
         if (company is null)
@@ -98,14 +92,14 @@ public class CompanyController(AppDbContext db) : ControllerBase
         return Ok(ToDto(company));
     }
 
-    /// <summary>Ištrina įmonę kartu su jos etapais ir investicijomis.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <response code="204">Įmonė ištrinta.</response>
-    /// <response code="404">Įmonė nerasta.</response>
+    [EndpointSummary("Ištrina įmonę kartu su jos etapais ir investicijomis.")]
     [HttpDelete("{companyId:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int companyId)
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent, Description = "Įmonė ištrinta.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė nerasta.")]
+    public async Task<IActionResult> Delete([Description("Įmonės Id.")] int companyId)
     {
         var company = await db.Companies.FindAsync(companyId);
         if (company is null)

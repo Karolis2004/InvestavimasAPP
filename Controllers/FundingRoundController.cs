@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using Investavimas.Api.Data;
 using Investavimas.Api.Dtos;
 using Investavimas.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,14 +14,11 @@ namespace Investavimas.Api.Controllers;
 [Tags("Funding rounds")]
 public class FundingRoundController(AppDbContext db) : ControllerBase
 {
-    /// <summary>Grąžina įmonės finansavimo etapų sąrašą.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <response code="200">Etapų sąrašas.</response>
-    /// <response code="404">Įmonė nerasta.</response>
+    [EndpointSummary("Grąžina įmonės finansavimo etapų sąrašą.")]
     [HttpGet]
-    [ProducesResponseType<IEnumerable<FundingRoundDto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IEnumerable<FundingRoundDto>>> GetAll(int companyId)
+    [ProducesResponseType<IEnumerable<FundingRoundDto>>(StatusCodes.Status200OK, Description = "Etapų sąrašas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė nerasta.")]
+    public async Task<ActionResult<IEnumerable<FundingRoundDto>>> GetAll([Description("Įmonės Id.")] int companyId)
     {
         if (!await db.Companies.AnyAsync(c => c.Id == companyId))
             return NotFound();
@@ -33,15 +32,11 @@ public class FundingRoundController(AppDbContext db) : ControllerBase
         return Ok(rounds);
     }
 
-    /// <summary>Grąžina vieną įmonės finansavimo etapą.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <response code="200">Rastas etapas.</response>
-    /// <response code="404">Įmonė arba etapas nerasti.</response>
+    [EndpointSummary("Grąžina vieną įmonės finansavimo etapą.")]
     [HttpGet("{roundId:int}")]
-    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<FundingRoundDto>> Get(int companyId, int roundId)
+    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status200OK, Description = "Rastas etapas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė arba etapas nerasti.")]
+    public async Task<ActionResult<FundingRoundDto>> Get([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId)
     {
         var round = await FindRound(companyId, roundId);
         if (round is null)
@@ -50,20 +45,17 @@ public class FundingRoundController(AppDbContext db) : ControllerBase
         return Ok(ToDto(round));
     }
 
-    /// <summary>Sukuria naują finansavimo etapą įmonei.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="dto">Naujo etapo duomenys.</param>
-    /// <response code="201">Etapas sukurtas.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="404">Įmonė nerasta.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Sukuria naują finansavimo etapą įmonei.")]
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
     [Consumes("application/json")]
-    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<FundingRoundDto>> Create(int companyId, CreateFundingRoundDto dto)
+    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status201Created, Description = "Etapas sukurtas.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė nerasta.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<FundingRoundDto>> Create([Description("Įmonės Id.")] int companyId, [Description("Naujo etapo duomenys.")] CreateFundingRoundDto dto)
     {
         if (!await db.Companies.AnyAsync(c => c.Id == companyId))
             return NotFound();
@@ -83,21 +75,17 @@ public class FundingRoundController(AppDbContext db) : ControllerBase
         return CreatedAtAction(nameof(Get), new { companyId, roundId = round.Id }, ToDto(round));
     }
 
-    /// <summary>Atnaujina finansavimo etapą.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <param name="dto">Nauji etapo duomenys.</param>
-    /// <response code="200">Etapas atnaujintas.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="404">Įmonė arba etapas nerasti.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Atnaujina finansavimo etapą.")]
     [HttpPut("{roundId:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
     [Consumes("application/json")]
-    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<FundingRoundDto>> Update(int companyId, int roundId, UpdateFundingRoundDto dto)
+    [ProducesResponseType<FundingRoundDto>(StatusCodes.Status200OK, Description = "Etapas atnaujintas.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė arba etapas nerasti.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<FundingRoundDto>> Update([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId, [Description("Nauji etapo duomenys.")] UpdateFundingRoundDto dto)
     {
         var round = await FindRound(companyId, roundId);
         if (round is null)
@@ -111,15 +99,14 @@ public class FundingRoundController(AppDbContext db) : ControllerBase
         return Ok(ToDto(round));
     }
 
-    /// <summary>Ištrina finansavimo etapą kartu su jo investicijomis.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <response code="204">Etapas ištrintas.</response>
-    /// <response code="404">Įmonė arba etapas nerasti.</response>
+    [EndpointSummary("Ištrina finansavimo etapą kartu su jo investicijomis.")]
     [HttpDelete("{roundId:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int companyId, int roundId)
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Veiksmas leidžiamas tik administratoriui.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent, Description = "Etapas ištrintas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė arba etapas nerasti.")]
+    public async Task<IActionResult> Delete([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId)
     {
         var round = await FindRound(companyId, roundId);
         if (round is null)

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-labelledby="hero-title">
+  <title id="hero-title">Augančių investicijų grafikas</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ccfbf1"/>
+      <stop offset="1" stop-color="#e0e7ff"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1530"/>
+      <stop offset="1" stop-color="#1e3166"/>
+    </linearGradient>
+  </defs>
+  <circle cx="300" cy="210" r="192" fill="url(#bg)"/>
+  <circle cx="486" cy="70" r="34" fill="#fef3c7"/>
+  <circle cx="70" cy="110" r="18" fill="#ccfbf1"/>
+  <rect x="110" y="86" width="344" height="244" rx="22" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="136" y="112" width="132" height="14" rx="7" fill="#0b1530"/>
+  <rect x="136" y="134" width="86" height="9" rx="4.5" fill="#94a3b8"/>
+  <rect x="360" y="112" width="70" height="26" rx="13" fill="#f0fdfa" stroke="#99f6e4"/>
+  <rect x="374" y="122" width="42" height="6" rx="3" fill="#0f766e"/>
+  <line x1="136" y1="302" x2="428" y2="302" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="150" y="252" width="34" height="50" rx="7" fill="url(#bar)" opacity=".45"/>
+  <rect x="206" y="222" width="34" height="80" rx="7" fill="url(#bar)" opacity=".6"/>
+  <rect x="262" y="234" width="34" height="68" rx="7" fill="url(#bar)" opacity=".7"/>
+  <rect x="318" y="184" width="34" height="118" rx="7" fill="url(#bar)" opacity=".85"/>
+  <rect x="374" y="156" width="34" height="146" rx="7" fill="url(#bar)"/>
+  <polyline points="167,232 223,200 279,212 335,162 391,132" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#ffffff" stroke="#f59e0b" stroke-width="4">
+    <circle cx="167" cy="232" r="7"/>
+    <circle cx="223" cy="200" r="7"/>
+    <circle cx="279" cy="212" r="7"/>
+    <circle cx="335" cy="162" r="7"/>
+    <circle cx="391" cy="132" r="7"/>
+  </g>
+  <g>
+    <ellipse cx="92" cy="372" rx="42" ry="13" fill="#d97706"/>
+    <rect x="50" y="356" width="84" height="16" fill="#f59e0b"/>
+    <ellipse cx="92" cy="356" rx="42" ry="13" fill="#fbbf24"/>
+    <ellipse cx="92" cy="352" rx="42" ry="13" fill="#d97706"/>
+    <rect x="50" y="336" width="84" height="16" fill="#f59e0b"/>
+    <ellipse cx="92" cy="336" rx="42" ry="13" fill="#fbbf24"/>
+    <ellipse cx="92" cy="332" rx="42" ry="13" fill="#d97706"/>
+    <rect x="50" y="316" width="84" height="16" fill="#f59e0b"/>
+    <ellipse cx="92" cy="316" rx="42" ry="13" fill="#fcd34d"/>
+    <ellipse cx="92" cy="316" rx="24" ry="6" fill="none" stroke="#d97706" stroke-width="3"/>
+  </g>
+  <g>
+    <rect x="372" y="306" width="164" height="70" rx="16" fill="url(#navy)"/>
+    <circle cx="404" cy="341" r="16" fill="#14b8a6"/>
+    <path d="M396 345l6-6 4 4 6-7" fill="none" stroke="#0b1530" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="430" y="337" font-family="Space Grotesk, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff">+24%</text>
+    <text x="430" y="358" font-family="Inter, Arial, sans-serif" font-size="12" fill="#99f6e4">per metus</text>
+  </g>
+</svg>

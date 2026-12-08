@@ -1,14 +1,53 @@
 {
   "info": {
     "name": "Investavimas API",
-    "description": "Visi 15 API metodų + klaidų atvejai (404, 400, 422). Paleiskite visą kolekciją: Run collection. Užklausos turi būti vykdomos iš eilės – sukurtų objektų Id perduodami per kolekcijos kintamuosius.",
+    "description": "Autentifikacija (JWT) + visi 15 API metodų + klaidų atvejai (400, 401, 403, 404, 409, 422). Paleiskite visą kolekciją: Run collection. Užklausos vykdomos iš eilės – žetonai ir sukurtų objektų Id perduodami per kolekcijos kintamuosius.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "noauth"
+  },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5062" },
-    { "key": "companyId", "value": "" },
-    { "key": "roundId", "value": "" },
-    { "key": "investmentId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5062"
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "investorToken",
+      "value": ""
+    },
+    {
+      "key": "investor2Token",
+      "value": ""
+    },
+    {
+      "key": "investorName",
+      "value": ""
+    },
+    {
+      "key": "investor2Name",
+      "value": ""
+    },
+    {
+      "key": "fakeToken",
+      "value": ""
+    },
+    {
+      "key": "companyId",
+      "value": ""
+    },
+    {
+      "key": "roundId",
+      "value": ""
+    },
+    {
+      "key": "investmentId",
+      "value": ""
+    }
   ],
   "event": [
     {
@@ -16,7 +55,6 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Bendras testas VISOMS užklausoms: jei yra turinys, jis turi būti JSON.",
           "if (pm.response.code !== 204) {",
           "    pm.test('Content-Type yra JSON', () => {",
           "        pm.expect(pm.response.headers.get('Content-Type')).to.match(/application\\/(problem\\+)?json/);",
@@ -28,53 +66,383 @@
   ],
   "item": [
     {
+      "name": "0. Autentifikacija",
+      "item": [
+        {
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"Admin123!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Grąžintas Bearer žetonas', () => { pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken.split('.')).to.have.length(3); });",
+                  "const payload = JSON.parse(atob(body.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "pm.test('Rolė Admin įrašyta žetone', () => pm.expect(payload.role).to.eql('Admin'));",
+                  "pm.collectionVariables.set('adminToken', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 – neteisingas slaptažodis",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"neteisingas\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register investor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{investorName}}\",\n  \"password\": \"Slaptas123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Grąžintas Bearer žetonas', () => { pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.accessToken.split('.')).to.have.length(3); });",
+                  "const payload = JSON.parse(atob(body.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "pm.test('Rolė Investor įrašyta žetone', () => pm.expect(payload.role).to.eql('Investor'));",
+                  "pm.collectionVariables.set('investorToken', body.accessToken);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('investorName', 'investuotojas' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 – vartotojo vardas užimtas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{investorName}}\",\n  \"password\": \"Slaptas123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 – per trumpas vardas ir slaptažodis",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"a\",\n  \"password\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Nurodyti klaidingi laukai', () => { const e = pm.response.json().errors; pm.expect(e).to.have.property('UserName'); pm.expect(e).to.have.property('Password'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register antras investor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"{{investor2Name}}\",\n  \"password\": \"Slaptas123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('investor2Token', body.accessToken);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('investor2Name', 'kitas' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET me (investor)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Teisingas vartotojas', () => { const u = pm.response.json(); pm.expect(u.userName).to.eql(pm.collectionVariables.get('investorName')); pm.expect(u.role).to.eql('Investor'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "1. Companies",
       "item": [
         {
-          "name": "1. GET companies (sąrašas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
-          ] } }]
+          "name": "1. GET companies (sąrašas, be žetono)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "2. POST company (sukurti)",
+          "name": "2. POST company (admin)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"AgroInvest UAB\",\n  \"description\": \"Ūkių technologijos\",\n  \"industry\": \"Žemės ūkis\",\n  \"foundedYear\": 2023\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AgroInvest UAB\",\n  \"description\": \"Ūkių technologijos\",\n  \"industry\": \"Žemės ūkis\",\n  \"foundedYear\": 2023\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
-            "const body = pm.response.json();",
-            "pm.test('Grąžinta sukurta įmonė', () => pm.expect(body.name).to.eql('AgroInvest UAB'));",
-            "// Išsaugome Id – jį naudos kitos užklausos.",
-            "pm.collectionVariables.set('companyId', body.id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
+                  "const body = pm.response.json();",
+                  "pm.test('Grąžinta sukurta įmonė', () => pm.expect(body.name).to.eql('AgroInvest UAB'));",
+                  "pm.collectionVariables.set('companyId', body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "3. GET company (vienas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Teisinga įmonė', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('companyId'))));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Teisinga įmonė', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('companyId'))));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "4. PUT company (atnaujinti)",
+          "name": "4. PUT company (admin)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/companies/{{companyId}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"AgroInvest Baltic UAB\",\n  \"description\": \"Ūkių technologijos Baltijos šalyse\",\n  \"industry\": \"Žemės ūkis\",\n  \"foundedYear\": 2023\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AgroInvest Baltic UAB\",\n  \"description\": \"Ūkių technologijos Baltijos šalyse\",\n  \"industry\": \"Žemės ūkis\",\n  \"foundedYear\": 2023\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Pavadinimas pakeistas', () => pm.expect(pm.response.json().name).to.eql('AgroInvest Baltic UAB'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Pavadinimas pakeistas', () => pm.expect(pm.response.json().name).to.eql('AgroInvest Baltic UAB'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -83,48 +451,128 @@
       "item": [
         {
           "name": "6. GET rounds (sąrašas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "8. POST round (sukurti)",
+          "name": "8. POST round (admin)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Seed\",\n  \"targetAmount\": 75000,\n  \"deadline\": \"2027-06-30T00:00:00Z\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Seed\",\n  \"targetAmount\": 75000,\n  \"deadline\": \"2027-06-30T00:00:00Z\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
-            "const body = pm.response.json();",
-            "pm.test('Etapas priskirtas įmonei', () => pm.expect(body.companyId).to.eql(Number(pm.collectionVariables.get('companyId'))));",
-            "pm.collectionVariables.set('roundId', body.id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
+                  "const body = pm.response.json();",
+                  "pm.test('Etapas priskirtas įmonei', () => pm.expect(body.companyId).to.eql(Number(pm.collectionVariables.get('companyId'))));",
+                  "pm.collectionVariables.set('roundId', body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "7. GET round (vienas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Teisingas etapas', () => pm.expect(pm.response.json().name).to.eql('Seed'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Teisingas etapas', () => pm.expect(pm.response.json().name).to.eql('Seed'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "9. PUT round (atnaujinti)",
+          "name": "9. PUT round (admin)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Seed+\",\n  \"targetAmount\": 90000,\n  \"deadline\": \"2027-08-31T00:00:00Z\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Seed+\",\n  \"targetAmount\": 90000,\n  \"deadline\": \"2027-08-31T00:00:00Z\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Suma pakeista', () => pm.expect(pm.response.json().targetAmount).to.eql(90000));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Suma pakeista', () => pm.expect(pm.response.json().targetAmount).to.eql(90000));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -133,55 +581,223 @@
       "item": [
         {
           "name": "11. GET investments (sąrašas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Grąžinamas masyvas', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "13. POST investment (sukurti)",
+          "name": "13. POST investment (investor)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"investorName\": \"Rūta Rūtaitė\",\n  \"amount\": 2500,\n  \"comment\": \"Tikiu projektu\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorName\": \"Rūta Rūtaitė\",\n  \"amount\": 2500,\n  \"comment\": \"Tikiu projektu\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
-            "const body = pm.response.json();",
-            "pm.test('Suma teisinga', () => pm.expect(body.amount).to.eql(2500));",
-            "pm.collectionVariables.set('investmentId', body.id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Yra Location antraštė', () => pm.response.to.have.header('Location'));",
+                  "const body = pm.response.json();",
+                  "pm.test('Suma teisinga', () => pm.expect(body.amount).to.eql(2500));",
+                  "pm.test('Investicija priskirta vartotojui', () => pm.expect(body.userId).to.be.a('number'));",
+                  "pm.collectionVariables.set('investmentId', body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "12. GET investment (vienas)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Teisingas investuotojas', () => pm.expect(pm.response.json().investorName).to.eql('Rūta Rūtaitė'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Teisingas investuotojas', () => pm.expect(pm.response.json().investorName).to.eql('Rūta Rūtaitė'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "14. PUT investment (atnaujinti)",
+          "name": "14. PUT investment (savo, investor)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"investorName\": \"Rūta Rūtaitė\",\n  \"amount\": 4000,\n  \"comment\": \"Padidinta suma\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorName\": \"Rūta Rūtaitė\",\n  \"amount\": 4000,\n  \"comment\": \"Padidinta suma\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Suma pakeista', () => pm.expect(pm.response.json().amount).to.eql(4000));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Suma pakeista', () => pm.expect(pm.response.json().amount).to.eql(4000));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "15. DELETE investment (ištrinti)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "name": "403 – kitas investuotojas keičia svetimą investiciją",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investor2Token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorName\": \"Įsibrovėlis\",\n  \"amount\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 – kitas investuotojas trina svetimą investiciją",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investor2Token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. DELETE investment (savo, investor)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -189,18 +805,60 @@
       "name": "4. Trynimas (vaikai -> tėvai)",
       "item": [
         {
-          "name": "10. DELETE round (ištrinti)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "name": "10. DELETE round (admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "5. DELETE company (ištrinti)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/companies/{{companyId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "name": "5. DELETE company (admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -208,84 +866,385 @@
       "name": "5. Klaidų atvejai",
       "item": [
         {
+          "name": "401 – kuriama įmonė be žetono",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/companies",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Testas UAB\",\n  \"industry\": \"IT\",\n  \"foundedYear\": 2020\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 – suklastotas žetonas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/companies",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{fakeToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Testas UAB\",\n  \"industry\": \"IT\",\n  \"foundedYear\": 2020\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.collectionVariables.get('investorToken').split('.');",
+                  "const p = JSON.parse(atob(t[1].replace(/-/g, '+').replace(/_/g, '/'))); p.role = 'Admin';",
+                  "t[1] = btoa(JSON.stringify(p)).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "pm.collectionVariables.set('fakeToken', t.join('.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 – investuotojas kuria įmonę",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/companies",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Testas UAB\",\n  \"industry\": \"IT\",\n  \"foundedYear\": 2020\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 – investuotojas trina etapą",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/companies/1/rounds/1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "404 – ištrinta įmonė nerandama",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "404 – ištrinta investicija nerandama",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/companies/{{companyId}}/rounds/{{roundId}}/investments/{{investmentId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "404 – etapas kuriamas neegzistuojančiai įmonei",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies/999999/rounds",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Seed\",\n  \"targetAmount\": 1000,\n  \"deadline\": \"2027-01-01T00:00:00Z\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Seed\",\n  \"targetAmount\": 1000,\n  \"deadline\": \"2027-01-01T00:00:00Z\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "400 – sugadintas JSON",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{ \"name\": \"Trūksta kabutės, }" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"name\": \"Trūksta kabutės, }"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "400 – tekstas vietoj skaičiaus",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Testas UAB\",\n  \"industry\": \"IT\",\n  \"foundedYear\": \"praeitais metais\"\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Testas UAB\",\n  \"industry\": \"IT\",\n  \"foundedYear\": \"praeitais metais\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "422 – įmonės duomenys netinkami",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"A\",\n  \"industry\": \"\",\n  \"foundedYear\": 1500\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"A\",\n  \"industry\": \"\",\n  \"foundedYear\": 1500\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
-            "pm.test('Nurodyti klaidingi laukai', () => {",
-            "    const errors = pm.response.json().errors;",
-            "    pm.expect(errors).to.have.property('Name');",
-            "    pm.expect(errors).to.have.property('FoundedYear');",
-            "});"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Nurodyti klaidingi laukai', () => { const e = pm.response.json().errors; pm.expect(e).to.have.property('Name'); pm.expect(e).to.have.property('FoundedYear'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "422 – neigiama investicijos suma",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/companies/1/rounds/1/investments",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"investorName\": \"Jonas\",\n  \"amount\": -100\n}" }
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{investorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorName\": \"Jonas\",\n  \"amount\": -100\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
-            "pm.test('Nurodytas klaidingas laukas', () => pm.expect(pm.response.json().errors).to.have.property('Amount'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Nurodytas klaidingas laukas', () => pm.expect(pm.response.json().errors).to.have.property('Amount'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

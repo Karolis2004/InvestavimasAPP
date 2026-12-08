@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Investavimo platforma: įmonių finansavimo etapai, investicijos ir jų progresas.">
+  <meta name="theme-color" content="#0b1530">
+  <title>Investavimas – investuok į augančias įmones</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Pereiti prie turinio</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#/">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#trending-up"></use></svg></span>
+        <span>Investavimas</span>
+      </a>
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Atidaryti meniu">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav" class="main-nav" aria-label="Pagrindinis meniu">
+        <ul id="nav-list" class="nav-list"></ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="container" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-about">
+        <a class="footer-brand" href="#/">
+          <svg class="icon" aria-hidden="true"><use href="img/icons.svg#trending-up"></use></svg>
+          Investavimas
+        </a>
+        <p>Platforma, jungianti augančias įmones ir investuotojus. Sekite finansavimo etapus ir investuokite skaidriai.</p>
+      </div>
+      <nav aria-label="Poraštės nuorodos">
+        <h2 class="footer-title">Naršymas</h2>
+        <ul class="footer-links">
+          <li><a href="#/"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron-right"></use></svg>Įmonės</a></li>
+          <li><a href="#/portfolio"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron-right"></use></svg>Mano investicijos</a></li>
+          <li><button type="button" data-action="about"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron-right"></use></svg>Kaip tai veikia</button></li>
+          <li><a href="#/register"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron-right"></use></svg>Registracija</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2 class="footer-title">Projektas</h2>
+        <ul class="footer-links">
+          <li><a href="https://github.com/Karolis2004/InvestavimasAPP" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#code"></use></svg>Šaltinio kodas</a></li>
+          <li><span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#shield"></use></svg>REST API ir JWT</span></li>
+          <li><span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#map-pin"></use></svg>Lietuva</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year"></span> Investavimas. Laboratorinis darbas.</p>
+      <button type="button" class="to-top" data-action="top" aria-label="Į puslapio viršų">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up"></use></svg>
+      </button>
+    </div>
+  </footer>
+
+  <dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

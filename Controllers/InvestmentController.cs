@@ -1,6 +1,9 @@
+using System.ComponentModel;
+using Investavimas.Api.Auth;
 using Investavimas.Api.Data;
 using Investavimas.Api.Dtos;
 using Investavimas.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,15 +15,11 @@ namespace Investavimas.Api.Controllers;
 [Tags("Investments")]
 public class InvestmentController(AppDbContext db) : ControllerBase
 {
-    /// <summary>Grąžina finansavimo etapo investicijų sąrašą.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <response code="200">Investicijų sąrašas.</response>
-    /// <response code="404">Įmonė arba etapas nerasti.</response>
+    [EndpointSummary("Grąžina finansavimo etapo investicijų sąrašą.")]
     [HttpGet]
-    [ProducesResponseType<IEnumerable<InvestmentDto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IEnumerable<InvestmentDto>>> GetAll(int companyId, int roundId)
+    [ProducesResponseType<IEnumerable<InvestmentDto>>(StatusCodes.Status200OK, Description = "Investicijų sąrašas.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė arba etapas nerasti.")]
+    public async Task<ActionResult<IEnumerable<InvestmentDto>>> GetAll([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId)
     {
         if (!await RoundExists(companyId, roundId))
             return NotFound();
@@ -34,16 +33,11 @@ public class InvestmentController(AppDbContext db) : ControllerBase
         return Ok(investments);
     }
 
-    /// <summary>Grąžina vieną investiciją.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <param name="investmentId">Investicijos Id.</param>
-    /// <response code="200">Rasta investicija.</response>
-    /// <response code="404">Įmonė, etapas arba investicija nerasti.</response>
+    [EndpointSummary("Grąžina vieną investiciją.")]
     [HttpGet("{investmentId:int}")]
-    [ProducesResponseType<InvestmentDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<InvestmentDto>> Get(int companyId, int roundId, int investmentId)
+    [ProducesResponseType<InvestmentDto>(StatusCodes.Status200OK, Description = "Rasta investicija.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė, etapas arba investicija nerasti.")]
+    public async Task<ActionResult<InvestmentDto>> Get([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId, [Description("Investicijos Id.")] int investmentId)
     {
         var investment = await FindInvestment(companyId, roundId, investmentId);
         if (investment is null)
@@ -52,21 +46,17 @@ public class InvestmentController(AppDbContext db) : ControllerBase
         return Ok(ToDto(investment));
     }
 
-    /// <summary>Sukuria naują investiciją į finansavimo etapą.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <param name="dto">Naujos investicijos duomenys.</param>
-    /// <response code="201">Investicija sukurta.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="404">Įmonė arba etapas nerasti.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Sukuria naują investiciją į finansavimo etapą. Investicija priskiriama prisijungusiam vartotojui.")]
     [HttpPost]
+    [Authorize(Roles = Roles.AdminOrInvestor)]
     [Consumes("application/json")]
-    [ProducesResponseType<InvestmentDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<InvestmentDto>> Create(int companyId, int roundId, CreateInvestmentDto dto)
+    [ProducesResponseType<InvestmentDto>(StatusCodes.Status201Created, Description = "Investicija sukurta.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Vartotojo rolė neleidžia investuoti.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė arba etapas nerasti.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<InvestmentDto>> Create([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId, [Description("Naujos investicijos duomenys.")] CreateInvestmentDto dto)
     {
         if (!await RoundExists(companyId, roundId))
             return NotFound();
@@ -77,7 +67,8 @@ public class InvestmentController(AppDbContext db) : ControllerBase
             InvestorName = dto.InvestorName,
             Amount = dto.Amount,
             Comment = dto.Comment,
-            InvestedAt = DateTime.UtcNow
+            InvestedAt = DateTime.UtcNow,
+            UserId = User.GetUserId()
         };
 
         db.Investments.Add(investment);
@@ -86,26 +77,24 @@ public class InvestmentController(AppDbContext db) : ControllerBase
         return CreatedAtAction(nameof(Get), new { companyId, roundId, investmentId = investment.Id }, ToDto(investment));
     }
 
-    /// <summary>Atnaujina investiciją.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <param name="investmentId">Investicijos Id.</param>
-    /// <param name="dto">Nauji investicijos duomenys.</param>
-    /// <response code="200">Investicija atnaujinta.</response>
-    /// <response code="400">Neteisingas JSON formatas.</response>
-    /// <response code="404">Įmonė, etapas arba investicija nerasti.</response>
-    /// <response code="422">Duomenys nepraėjo validacijos.</response>
+    [EndpointSummary("Atnaujina investiciją. Investuotojas gali keisti tik savo investicijas, administratorius – visas.")]
     [HttpPut("{investmentId:int}")]
+    [Authorize(Roles = Roles.AdminOrInvestor)]
     [Consumes("application/json")]
-    [ProducesResponseType<InvestmentDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<InvestmentDto>> Update(int companyId, int roundId, int investmentId, UpdateInvestmentDto dto)
+    [ProducesResponseType<InvestmentDto>(StatusCodes.Status200OK, Description = "Investicija atnaujinta.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, Description = "Neteisingas JSON formatas.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Investicija priklauso kitam vartotojui.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė, etapas arba investicija nerasti.")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, Description = "Duomenys nepraėjo validacijos.")]
+    public async Task<ActionResult<InvestmentDto>> Update([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId, [Description("Investicijos Id.")] int investmentId, [Description("Nauji investicijos duomenys.")] UpdateInvestmentDto dto)
     {
         var investment = await FindInvestment(companyId, roundId, investmentId);
         if (investment is null)
             return NotFound();
+
+        if (!CanModify(investment))
+            return Forbid();
 
         investment.InvestorName = dto.InvestorName;
         investment.Amount = dto.Amount;
@@ -115,25 +104,29 @@ public class InvestmentController(AppDbContext db) : ControllerBase
         return Ok(ToDto(investment));
     }
 
-    /// <summary>Ištrina investiciją.</summary>
-    /// <param name="companyId">Įmonės Id.</param>
-    /// <param name="roundId">Etapo Id.</param>
-    /// <param name="investmentId">Investicijos Id.</param>
-    /// <response code="204">Investicija ištrinta.</response>
-    /// <response code="404">Įmonė, etapas arba investicija nerasti.</response>
+    [EndpointSummary("Ištrina investiciją. Investuotojas gali trinti tik savo investicijas, administratorius – visas.")]
     [HttpDelete("{investmentId:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int companyId, int roundId, int investmentId)
+    [Authorize(Roles = Roles.AdminOrInvestor)]
+    [ProducesResponseType(StatusCodes.Status204NoContent, Description = "Investicija ištrinta.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, Description = "Žetonas nepateiktas arba negalioja.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, Description = "Investicija priklauso kitam vartotojui.")]
+    [ProducesResponseType(StatusCodes.Status404NotFound, Description = "Įmonė, etapas arba investicija nerasti.")]
+    public async Task<IActionResult> Delete([Description("Įmonės Id.")] int companyId, [Description("Etapo Id.")] int roundId, [Description("Investicijos Id.")] int investmentId)
     {
         var investment = await FindInvestment(companyId, roundId, investmentId);
         if (investment is null)
             return NotFound();
 
+        if (!CanModify(investment))
+            return Forbid();
+
         db.Investments.Remove(investment);
         await db.SaveChangesAsync();
         return NoContent();
     }
+
+    private bool CanModify(Investment investment) =>
+        User.IsInRole(Roles.Admin) || (investment.UserId is not null && investment.UserId == User.GetUserId());
 
     private Task<bool> RoundExists(int companyId, int roundId) =>
         db.FundingRounds.AnyAsync(r => r.Id == roundId && r.CompanyId == companyId);
@@ -145,5 +138,5 @@ public class InvestmentController(AppDbContext db) : ControllerBase
             i.FundingRound.CompanyId == companyId);
 
     private static InvestmentDto ToDto(Investment i) =>
-        new(i.Id, i.FundingRoundId, i.InvestorName, i.Amount, i.Comment, i.InvestedAt);
+        new(i.Id, i.FundingRoundId, i.InvestorName, i.Amount, i.Comment, i.InvestedAt, i.UserId);
 }
